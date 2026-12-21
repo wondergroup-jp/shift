@@ -264,8 +264,10 @@ document.addEventListener('submit',async e=>{
   catch(err){b.disabled=false;b.textContent='ログイン';let w=$('#loginForm .warn');if(!w){w=document.createElement('div');w.className='warn';w.style.cssText='margin:0;border-radius:10px';$('#loginForm h1').after(w)}w.textContent=err.message}
 });
 const acctBtns=()=>`<div class="acct noprint"><button class="btn" data-acct="pw">パスワード変更</button><button class="btn" data-acct="out">ログアウト</button></div>`;
+let LOADED=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&DATA&&TOK&&isAdmin()&&!$('#layer').innerHTML.trim()&&Date.now()-LOADED>30000)load(DATA.ym)});
 async function load(ym){
-  if(!TOK)return showLogin('');
+  if(!TOK)return showLogin('');LOADED=Date.now();
   const first=!DATA;
   try{
     if(first){DATA=await call('boot',{ym})}
@@ -351,7 +353,7 @@ function vShift(){
   <div class="row sp">
     <div><div class="note">シフト調整</div><h1>${esc(rangeLabel())}</h1></div>
     <div class="row noprint">${saveState()}
-      <button class="btn" data-act="tomorrow">明日の出勤</button>
+      <button class="btn" data-act="tomorrow">明日のシフト連絡</button>
       <button class="btn" data-act="csv">CSV出力</button>
       <button class="btn" data-act="mf">MF用CSV</button>
       <button class="btn" data-act="print">${st.printing?'印刷用表示を閉じる':'印刷用表示'}</button>
@@ -439,7 +441,7 @@ function sRules(){
         ${num('1日の上限時間','1日でこれを超えると注意',1,24,'時間')}</div>
       <p class="note">締め日の31は「月末」の意味です。${esc(ymj(DATA.ym))}の場合：前半は${esc(mdj((DATA.deadlines[dep]||{}).h1))}まで、後半は${esc(mdj((DATA.deadlines[dep]||{}).h2))}まで。</p>
       <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="saverules">保存</button></div>
-      <div style="background:var(--acc2);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px"><b>LINEでのお知らせについて</b><br>今はLINEへの自動送信はつないでいません。「本人に通知する」「明日の出勤」「未提出」「募集」で出てくる文をコピーして、部門のLINEグループに貼ってください。ワンダー本部のLステップ整理後に自動送信をつなぐ予定です。</div></section>
+      <div style="background:var(--acc2);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px"><b>LINEでのお知らせについて</b><br>今はLINEへの自動送信はつないでいません。「本人に通知する」「明日のシフト連絡」「未提出」「募集」で出てくる文をコピーして、部門のLINEグループに貼ってください。ワンダー本部のLステップ整理後に自動送信をつなぐ予定です。</div></section>
   </div>`;
 }
 function sStaff(){
@@ -567,7 +569,7 @@ async function tomorrowText(){
   const t=addD(DATA.today,1);let shifts=null;
   if(t.slice(0,7)===DATA.ym||(t>=addD(DATA.ym+'-01',-7)&&t<=addD(ds_(DATA.ym,dIn(DATA.ym)),7)))shifts=DATA.shifts;
   else{busy('読み込んでいます…');const m=await call('month',{ym:t.slice(0,7)});shifts=m.shifts}
-  const lines=[`【明日 ${md(t)}（${WK[wd(t)]}）の出勤】`];
+  const lines=[`【明日 ${md(t)}（${WK[wd(t)]}）のシフト連絡】`];
   DATA.staff.forEach(s=>shifts.filter(x=>x.sid===s.id&&x.date===t&&x.cf&&P[x.pid]&&show(P[x.pid].dept)).forEach(x=>{const p=P[x.pid];lines.push(`@${s.n}さん ${p.st}〜 ${SH[p.dept]} ${p.label}`)}));
   if(lines.length===1)lines.push('確定したシフトはありません');
   lines.push('','確認したら「了解」と返信してください');
@@ -674,7 +676,7 @@ document.addEventListener('click',async e=>{
   if(a==='recruit'){const list=[];NEEDS().forEach(n=>days().forEach(d=>gapSum(n,d).sh.forEach(x=>list.push({d,dep:n.dept,pos:n.pos,k:x.m,t:hs(x.s)+'–'+hs(x.e)+'時'}))));list.sort((x,y)=>x.d<y.d?-1:1);
     if(!list.length)return toast('不足している日はありません');
     return copyDlg('不足の日を募集する','不足が'+list.length+'件あります。コピーして部門のLINEグループに貼ってください。','【シフト募集】入れる人は返信してください\n'+list.map(x=>md(x.d)+'（'+WK[wd(x.d)]+'）'+SH[x.dep]+' '+x.pos+' '+x.t+' あと'+x.k+'名').join('\n'))}
-  if(a==='tomorrow'){try{const t=await tomorrowText();copyDlg('明日の出勤（LINE用）','確定したシフトだけです。コピーして部門のLINEグループに貼ってください。',t)}catch(err){close();toast(err.message,5000)}return}
+  if(a==='tomorrow'){try{const t=await tomorrowText();copyDlg('明日のシフト連絡（LINE用）','確定したシフトだけです。コピーして部門のLINEグループに貼ってください。',t)}catch(err){close();toast(err.message,5000)}return}
   if(a==='fixed'){const d=days();return dlg(`<h2>固定シフトを入れますか？</h2><p class="note">${esc(rangeLabel())}・${st.dept==='all'?'全部門':esc(DN[st.dept])}で、固定シフトがある人の空いている日にだけ、未確定で入れます。すでに入っている日はそのままです。</p><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">やめる</button><button class="btn pri" data-dofixed="1">入れる</button></div>`)}
   if(ds.dofixed){const d=days();busy('入れています…');try{const r=await call('applyFixed',{from:d[0],to:d[d.length-1],dept:st.dept});await load(DATA.ym);close();toast(r.n+'件入れました')}catch(err){close();toast(err.message,5000)}return}
   if(a==='csv'||a==='mf'){const t=csv(a==='mf'),name=(a==='mf'?'MF用_':'シフト_')+DATA.ym+(st.range==='m'?'':st.range==='h1'?'前半':'後半')+'_'+(st.dept==='all'?'全部門':SH[st.dept])+'.csv';st.csv={t,name};
