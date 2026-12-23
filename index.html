@@ -3,7 +3,11 @@
 <head><meta name="robots" content="noindex,nofollow"><script>window.API_URL="https://script.google.com/macros/s/AKfycbzOLSEeDzLf9xyOERDKt4fnIx-4hxPzlD0coHTQ_GQoab8lKJM27rMvSVO8xkbIWbDX/exec"</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>シフト管理</title>
+<title>Wonder Groupシフト管理</title>
+<meta name="description" content="Wonder Groupのシフト希望の提出・確認用ページです">
+<meta property="og:title" content="Wonder Groupシフト管理">
+<meta property="og:description" content="シフト希望の提出・確認用ページです">
+<meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -160,7 +164,7 @@ pre.csv{background:var(--head);border:1px solid var(--line);border-radius:10px;p
 <body>
 <div class="app" id="app">
   <nav class="side" aria-label="メニュー" id="nav" hidden>
-    <div class="brand"><span class="logo"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>シフト管理</div>
+    <div class="brand"><span class="logo"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span style="line-height:1.2"><small style="display:block;font-size:11px;font-weight:500;color:var(--sub)">Wonder Group</small>シフト管理</span></div>
     <a class="tab" href="#shift" data-v="shift"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>シフト調整</a>
     <a class="tab" href="#cost" data-v="cost"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>人件費の予定</a>
     <a class="tab" href="#settings" data-v="settings"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>設定</a>
@@ -207,13 +211,10 @@ const dcls=s=>hol(s)||wd(s)===6?'sun':wd(s)===5?'sat':'';
 const isAdmin=()=>DATA&&DATA.me.role==='admin';
 
 function call(action,p){
-  if(window.API_URL)return fetch(window.API_URL,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:TOK,action,p:p||{}})})
+  return fetch(window.API_URL,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:TOK,action,p:p||{}})})
     .then(r=>{if(!r.ok)throw new Error('通信できませんでした（'+r.status+'）');return r.json()},e=>{throw new Error('通信できませんでした。電波のよい所でもう一度試してください')})
     .then(r=>{if(r&&r.ok)return r.data;if(r&&r.login&&action!=='login'){setTok('');showLogin(r.error)}throw Object.assign(new Error(r&&r.error||'保存できませんでした'),{login:!!(r&&r.login)})});
-  return new Promise((res,rej)=>{
-  if(!window.google||!google.script){rej(new Error('Googleの画面から開いてください'));return}
-  google.script.run.withSuccessHandler(r=>{if(r&&r.ok)return res(r.data);if(r&&r.login&&action!=='login'){setTok('');showLogin(r.error)}rej(Object.assign(new Error(r&&r.error||'保存できませんでした'),{login:!!(r&&r.login)}))}).withFailureHandler(e=>rej(new Error(e&&e.message||'通信できませんでした。電波の良い所でもう一度試してください'))).api(TOK,action,p||{});
-})}
+}
 function toast(t,ms){const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),ms||3200)}
 function dlg(html){const keep=/<(input|select)\b|<textarea(?![^>]*readonly)/.test(html);$('#layer').innerHTML=`<div class="dlg"${keep?' data-keep="1"':' data-close="1"'}><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;const f=$('#layer .sheet button:not([disabled]), #layer .sheet textarea, #layer .sheet input');f&&f.focus()}
 function close(){$('#layer').innerHTML=''}
@@ -233,17 +234,17 @@ function showLogin(msg){
   DATA=null;close();$('#nav').hidden=true;$('#app').style.display='block';
   $('#main').innerHTML=`<form class="login" id="loginForm" autocomplete="on"><h1><span class="logo"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>シフト管理</h1>
     ${msg&&msg!=='ログインしてください'?`<div class="warn" style="margin:0;border-radius:10px">${esc(msg)}</div>`:''}
-    <label class="fld">ログインID（またはメールアドレス）<input name="username" id="lid" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label class="fld">ログインID（メールアドレス）<input name="username" id="lid" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="fld">パスワード<input name="password" id="lpw" type="password" autocomplete="current-password" required></label>
     <button class="big" type="submit" id="lbtn" style="margin:0">ログイン</button>
     <button class="btn" type="button" id="forgotBtn">パスワードを忘れた</button>
-    <p class="note" style="margin:0">登録のときに決めたログインIDとパスワードで入ってください。まだ登録していない人は、部門の管理者から届いた登録用リンクを開いてください。</p></form>`;
+    <p class="note" style="margin:0">登録したメールアドレスとパスワードで入ってください。まだ登録していない人は、部門の管理者から届いた登録用リンクを開いてください。</p></form>`;
   const f=$('#lid');f&&f.focus();
 }
 function showForgot(step,lid){
   const warn='<div class="warn" id="fWarn" style="margin:0;border-radius:10px" hidden></div>';
-  $('#main').innerHTML=step===1?`<form class="login" id="forgotForm"><h1>パスワードを忘れた</h1>${warn}<p class="note" style="margin:0">ログインIDかメールアドレスを入れると、登録してあるメールアドレスに確認コード（6桁）を送ります。メールアドレスを登録していない人や、届かないときは、部門の管理者に「再発行」を頼んでください。</p>
-    <label class="fld">ログインID（またはメールアドレス）<input id="fid" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(lid||'')}"></label>
+  $('#main').innerHTML=step===1?`<form class="login" id="forgotForm"><h1>パスワードを忘れた</h1>${warn}<p class="note" style="margin:0">登録したメールアドレスを入れると、そのアドレスに確認コード（6桁）を送ります。届かないときは、部門の管理者に「再発行」を頼んでください。</p>
+    <label class="fld">メールアドレス<input id="fid" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(lid||'')}"></label>
     <button class="big" type="submit" id="fbtn" style="margin:0">確認コードを送る</button><button class="btn" type="button" id="backLogin">ログイン画面に戻る</button></form>`
   :`<form class="login" id="codeForm"><h1>新しいパスワード</h1>${warn}<p class="note" style="margin:0">メールが届いていれば、15分以内に確認コードを入れてください。届かないときは迷惑メールも確認してください。</p>
     <input type="hidden" id="cid" value="${esc(lid)}"><input type="text" name="username" autocomplete="username" value="${esc(lid)}" hidden>
@@ -262,22 +263,21 @@ async function showJoin(code){
   $('#main').innerHTML='<div class="loading">読み込んでいます…</div>';
   let info;try{info=await call('joinInfo',{code})}catch(err){$('#main').innerHTML=`<div class="login"><h1>スタッフ登録</h1><div class="warn" style="margin:0;border-radius:10px">${esc(err.message)}</div><button class="btn" type="button" id="toLogin">ログイン画面へ</button></div>`;return}
   $('#main').innerHTML=`<form class="login" id="joinForm" data-code="${esc(code)}" autocomplete="on"><h1>スタッフ登録</h1>
-    <p class="note" style="margin:0"><b>${esc(info.dept)}</b>のシフト管理に登録します。登録したあと、管理者が確認するとログインできるようになります。</p>
+    <p class="note" style="margin:0"><b>${esc(info.dept)}</b>のWonder Groupシフト管理に登録します。登録したあと、管理者が確認するとログインできるようになります。</p>
     <div class="warn" id="fWarn" style="margin:0;border-radius:10px" hidden></div>
     <label class="fld">名前（シフト表に出ます。フルネームで）<input id="j_n" required maxlength="40" autocomplete="name" placeholder="例：山田 花子"></label>
-    <label class="fld">ログインID（自分で決めてください。半角の英字・数字で3文字以上。メールアドレスでも可）<input id="j_l" name="username" required maxlength="120" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="例：hanako23"></label>
+    <label class="fld">メールアドレス（これがログインIDになります。パスワードを忘れたときの確認コードもここに届きます）<input id="j_m" name="username" type="email" required maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="例：hanako@example.com"></label>
     <label class="fld">パスワード（6文字以上）<input id="j_p1" type="password" autocomplete="new-password" minlength="6" required></label>
     <label class="fld">パスワード（もう一度）<input id="j_p2" type="password" autocomplete="new-password" minlength="6" required></label>
-    <label class="fld">メールアドレス（なくても登録できます。入れておくと、パスワードを忘れたときに自分で変え直せます）<input id="j_m" type="email" maxlength="120" autocomplete="email" autocapitalize="none" spellcheck="false"></label>
     <button class="big" type="submit" id="jbtn" style="margin:0">登録を申請する</button>
-    <p class="note" style="margin:0">ログインIDとパスワードは、このあと毎回使います。忘れないようにメモしておいてください。</p></form>`;
+    <p class="note" style="margin:0">メールアドレスとパスワードは、このあと毎回ログインに使います。パスワードは忘れないようにメモしておいてください。</p></form>`;
   const f=$('#j_n');f&&f.focus();
 }
 document.addEventListener('submit',async e=>{
   if(e.target.id==='joinForm'){e.preventDefault();if($('#j_p1').value!==$('#j_p2').value)return fwarn('パスワードが2回とも同じになっていません');const b=$('#jbtn');b.disabled=true;b.textContent='送っています…';
-    const lid=$('#j_l').value.trim().toLowerCase();
-    try{const r=await call('join',{code:e.target.dataset.code,name:$('#j_n').value,lid,pw:$('#j_p1').value,mail:$('#j_m').value.trim()});
-      $('#main').innerHTML=`<div class="login"><h1>申請しました</h1><p style="margin:0">${esc(r.dept)}の管理者が確認すると、ログインできるようになります。承認されたら、下の「ログイン画面へ」から、決めたログインIDとパスワードで入ってください。</p><div class="secret" style="font-size:16px">ログインID：${esc(lid)}</div><p class="note" style="margin:0">このページはブックマークかホーム画面に追加しておくと便利です。</p><button class="big" type="button" id="toLogin" style="margin:0">ログイン画面へ</button></div>`}
+    const lid=$('#j_m').value.trim().toLowerCase();
+    try{const r=await call('join',{code:e.target.dataset.code,name:$('#j_n').value,pw:$('#j_p1').value,mail:$('#j_m').value.trim()});
+      $('#main').innerHTML=`<div class="login"><h1>申請しました</h1><p style="margin:0">${esc(r.dept)}の管理者が確認すると、ログインできるようになります。承認されたら、下の「ログイン画面へ」から、登録したメールアドレスとパスワードで入ってください。</p><div class="secret" style="font-size:16px">ログインID（メールアドレス）：${esc(lid)}</div><p class="note" style="margin:0">このページはブックマークかホーム画面に追加しておくと便利です。</p><button class="big" type="button" id="toLogin" style="margin:0">ログイン画面へ</button></div>`}
     catch(err){b.disabled=false;b.textContent='登録を申請する';fwarn(err.message)}return}
   if(e.target.id==='forgotForm'){e.preventDefault();const b=$('#fbtn'),lid=$('#fid').value.trim().toLowerCase();b.disabled=true;b.textContent='送っています…';
     try{await call('forgot',{id:lid});showForgot(2,lid)}catch(err){b.disabled=false;b.textContent='確認コードを送る';fwarn(err.message)}return}
@@ -485,14 +485,14 @@ function sStaff(){
   return `
   ${deptPickRow(dep)}
   ${js.length?`<section class="card pad" style="border:2px solid #D92D20"><h2>登録の申請　${js.length}件</h2><p class="note" style="margin:4px 0 6px">登録用リンクから届いた申請です。先に名前を作ってシフトを入れてある人なら「名前につなげる」、新しい人なら「新しく追加」を押してください。心当たりのない申請は「却下」してください。</p>
-    <div class="scroll"><table class="t"><thead><tr><th scope="col">名前</th><th scope="col">ログインID</th><th scope="col">メール</th><th scope="col">申請日時</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${js.map(j=>`<tr><td><b>${esc(j.n)}</b></td><td>${esc(j.lid)}</td><td>${esc(j.mail||'—')}</td><td class="note">${esc(j.at)}</td><td><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn pri" style="${sbtn}" data-jok="${esc(j.id)}">新しく追加</button><button class="btn" style="${sbtn}" data-jlink="${esc(j.id)}">名前につなげる</button><button class="btn" style="${sbtn};color:#B42318" data-jng="${esc(j.id)}">却下</button></span></td></tr>`).join('')}</tbody></table></div></section>`:''}
+    <div class="scroll"><table class="t"><thead><tr><th scope="col">名前</th><th scope="col">メールアドレス（ログインID）</th><th scope="col">申請日時</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${js.map(j=>`<tr><td><b>${esc(j.n)}</b></td><td>${esc(j.mail||j.lid)}</td><td class="note">${esc(j.at)}</td><td><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn pri" style="${sbtn}" data-jok="${esc(j.id)}">新しく追加</button><button class="btn" style="${sbtn}" data-jlink="${esc(j.id)}">名前につなげる</button><button class="btn" style="${sbtn};color:#B42318" data-jng="${esc(j.id)}">却下</button></span></td></tr>`).join('')}</tbody></table></div></section>`:''}
   ${jo.length?`<div class="warn" style="margin:0">ほかの部門にも登録の申請が${jo.length}件あります（${[...new Set(jo.map(j=>SH[j.dept]||j.dept))].map(esc).join('・')}）。上の部門ボタンで切り替えて確認してください。</div>`:''}
-  <section class="card pad"><h2>登録用リンク（${esc(DN[dep]||dep)}）</h2><p class="note" style="margin:4px 0 8px">このリンクかQRコードをスタッフに送ると、本人が名前・ログインID・パスワードを決めて申請します。メールアドレスを聞き取る必要はありません。申請はこの画面の上に出るので、承認してください。</p>
+  <section class="card pad"><h2>登録用リンク（${esc(DN[dep]||dep)}）</h2><p class="note" style="margin:4px 0 8px">このリンクかQRコードをスタッフに送ると、本人が名前・メールアドレス（ログインID）・パスワードを入れて申請します。こちらでメールアドレスを聞き取る必要はありません。申請はこの画面の上に出るので、承認してください。</p>
     ${code?`<div class="row" style="flex-wrap:wrap;gap:8px"><input class="s" readonly value="${esc(ju)}" aria-label="登録用リンク" style="flex:1;min-width:220px" id="jurl"><button class="btn" data-jcopy="url">リンクをコピー</button><button class="btn" data-jcopy="msg">案内文をコピー</button><button class="btn" data-jqr="1">QRコード</button><button class="btn" style="color:#B42318" data-jrenew="1">作り直す</button></div><p class="note" style="margin:6px 0 0">「作り直す」と、今のリンクとQRコードは使えなくなります（外部に広まったときなど）。</p>`:`<button class="btn pri" data-jmake="1">登録用リンクを作る</button>`}</section>
   <div class="row sp">${outToggle()}<span class="note">${nOut?'退職者 '+nOut+'人'+(st.showOut?'（灰色で表示中）':'（非表示）'):''}</span></div>
   <section class="card pad"><div class="row sp"><h2>スタッフ（アルバイト）</h2><button class="btn pri" data-acct="add">＋ スタッフを追加</button></div>
-    <p class="note" style="margin:4px 0 6px">入り口のURLは全員同じです。ログインIDとパスワードで、その人の画面が決まります。先に名前だけ作ってシフトを入れておき、あとで本人の申請を「名前につなげる」こともできます。パスワードを忘れた人は「パスワードを忘れた」（メール登録者のみ）か、ここの「再発行」で対応してください。</p>
-    <div class="scroll"><table class="t"><thead><tr><th scope="col">名前</th><th scope="col">所属部門</th><th scope="col">ログインID</th>${DATA.me.cost?'<th scope="col" class="n">時給</th>':''}<th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${acc.map(a=>`<tr${a.out?' class="gone"':''}><td><b>${esc(a.n)}</b>${a.out?'<span class="tag">退職</span>':''}</td><td>${a.d.map(x=>esc(SH[x]||x)).join('・')}</td><td>${a.pw?esc(a.lid||''):'<span class="note" style="color:#B42318">まだログインできません</span>'}${a.mail&&a.mail!==a.lid?'<div class="note">'+esc(a.mail)+'</div>':''}</td>${DATA.me.cost?`<td class="n">${a.w?yen(a.w):'<span class="note">未設定</span>'}</td>`:''}<td>${acctOps(a)}</td></tr>`).join('')||`<tr><td colspan="5" class="note">この部門のスタッフはまだいません</td></tr>`}</tbody></table></div></section>
+    <p class="note" style="margin:4px 0 6px">入り口のURLは全員同じです。メールアドレス（ログインID）とパスワードで、その人の画面が決まります。先に名前だけ作ってシフトを入れておき、あとで本人の申請を「名前につなげる」こともできます。パスワードを忘れた人は「パスワードを忘れた」か、ここの「再発行」で対応してください。</p>
+    <div class="scroll"><table class="t"><thead><tr><th scope="col">名前</th><th scope="col">所属部門</th><th scope="col">ログインID（メール）</th>${DATA.me.cost?'<th scope="col" class="n">時給</th>':''}<th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${acc.map(a=>`<tr${a.out?' class="gone"':''}><td><b>${esc(a.n)}</b>${a.out?'<span class="tag">退職</span>':''}</td><td>${a.d.map(x=>esc(SH[x]||x)).join('・')}</td><td>${a.pw?esc(a.lid||''):'<span class="note" style="color:#B42318">まだログインできません</span>'}</td>${DATA.me.cost?`<td class="n">${a.w?yen(a.w):'<span class="note">未設定</span>'}</td>`:''}<td>${acctOps(a)}</td></tr>`).join('')||`<tr><td colspan="5" class="note">この部門のスタッフはまだいません</td></tr>`}</tbody></table></div></section>
   <section class="card pad"><h2>スタッフと勤務できるポジション</h2><p class="note" style="margin:4px 0 6px">チェックを外したポジションには、シフト表で入れられなくなります（押すとすぐ保存）。退職にした人はログインできなくなり、シフト表には過去にシフトがある月だけ灰色で出ます。</p>
       <div class="scroll"><table class="t"><thead><tr><th scope="col">スタッフ</th>${posList.map(x=>`<th scope="col">${esc(x)}</th>`).join('')}<th scope="col">固定シフト</th><th scope="col">状態</th></tr></thead><tbody>${mem.map(s=>`<tr${s.out?' class="gone"':''}><td><b>${esc(s.n)}</b>${s.d.length>1?'<span class="tag">兼務</span>':''}</td>${posList.map(x=>`<td><input type="checkbox" data-ok="${esc(s.id)}|${esc(x)}" ${(s.no||[]).includes(x)?'':'checked'} style="width:22px;height:22px" aria-label="${esc(s.n)} ${esc(x)}"></td>`).join('')}<td><button class="btn" style="height:36px;padding:0 10px;font-size:13px" data-fx="${esc(s.id)}">${Object.keys(s.fx||{}).length?Object.keys(s.fx).sort().map(k=>WK[k]).join(''):'なし'}</button></td><td><select class="s" data-out="${esc(s.id)}" aria-label="${esc(s.n)}の状態"><option value="0"${s.out?'':' selected'}>在籍</option><option value="1"${s.out?' selected':''}>退職</option></select></td></tr>`).join('')||`<tr><td class="note" colspan="${posList.length+3}">この部門のスタッフがいません。上の「＋ スタッフを追加」から登録してください。</td></tr>`}</tbody></table></div>
       </section>`;
@@ -503,7 +503,7 @@ function sAdmins(){
   ${(DATA.accounts||[]).some(a=>a.lv>0&&a.out)?`<div class="row">${outToggle()}</div>`:''}
   <section class="card pad"><div class="row sp"><h2>管理者・現場担当</h2><button class="btn pri" data-acct="addadm">＋ 管理者・現場担当を追加</button></div>
     <p class="note" style="margin:4px 0 6px">担当部門に選んだ部門だけが見られます。${LV()===3?'':'あなたが追加できるのは現場担当までです。'}</p>
-    <div class="scroll"><table class="t"><thead><tr><th scope="col">名前</th><th scope="col">役割・担当部門</th><th scope="col">人件費・時給</th><th scope="col">ログインID</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${acc.map(a=>`<tr${a.out?' class="gone"':''}><td><b>${esc(a.n)}</b>${a.out?'<span class="tag">退職</span>':''}${a.id===DATA.me.id?'<div class="note">あなた</div>':''}</td><td style="white-space:normal">${roleTag(a)}${a.lv===3?'全部門':a.m.map(x=>esc(SH[x]||x)).join('・')}${a.d.length?`<div class="note">シフトに入る部門：${a.d.map(x=>esc(SH[x]||x)).join('・')}</div>`:''}</td><td>${a.cost?'見せる':'<span class="note">見せない</span>'}</td><td>${a.pw?esc(a.lid||''):'<span class="note" style="color:#B42318">まだログインできません</span>'}${a.mail&&a.mail!==a.lid?'<div class="note">'+esc(a.mail)+'</div>':''}</td><td>${acctOps(a)}</td></tr>`).join('')}</tbody></table></div></section>
+    <div class="scroll"><table class="t"><thead><tr><th scope="col">名前</th><th scope="col">役割・担当部門</th><th scope="col">人件費・時給</th><th scope="col">ログインID（メール）</th><th scope="col"><span class="sr">操作</span></th></tr></thead><tbody>${acc.map(a=>`<tr${a.out?' class="gone"':''}><td><b>${esc(a.n)}</b>${a.out?'<span class="tag">退職</span>':''}${a.id===DATA.me.id?'<div class="note">あなた</div>':''}</td><td style="white-space:normal">${roleTag(a)}${a.lv===3?'全部門':a.m.map(x=>esc(SH[x]||x)).join('・')}${a.d.length?`<div class="note">シフトに入る部門：${a.d.map(x=>esc(SH[x]||x)).join('・')}</div>`:''}</td><td>${a.cost?'見せる':'<span class="note">見せない</span>'}</td><td>${a.pw?esc(a.lid||''):'<span class="note" style="color:#B42318">まだログインできません</span>'}</td><td>${acctOps(a)}</td></tr>`).join('')}</tbody></table></div></section>
   <section class="card pad"><h2>役割でできること</h2><div class="scroll"><table class="t"><thead><tr><th scope="col">役割</th><th scope="col">できること</th></tr></thead><tbody>
     <tr><td><b>全権管理者</b></td><td style="white-space:normal">すべての部門・すべての設定。管理者の追加・変更・削除。全権管理者のアカウントは削除できません</td></tr>
     <tr><td><b>管理者</b></td><td style="white-space:normal">担当部門のシフト・人件費。現場担当とスタッフの追加・変更・削除。部門やアプリの設定</td></tr>
@@ -528,7 +528,7 @@ function sApp(){
 function sMe(){const me=DATA.me,a=(DATA.accounts||[]).find(x=>x.id===me.id)||{};
   return `
   <section class="card pad" style="max-width:560px"><table class="t"><tbody>
-    <tr><td>名前</td><td><b>${esc(me.name)}</b></td></tr><tr><td>ログインID</td><td>${esc(me.lid||'—')}</td></tr><tr><td>メール</td><td>${esc(me.mail||'—')}${me.mail?'':'<div class="note">登録しておくと、パスワードを忘れたときに確認コードが届きます</div>'}</td></tr>
+    <tr><td>名前</td><td><b>${esc(me.name)}</b></td></tr><tr><td>ログインID（メール）</td><td>${esc(me.mail||'—')}${me.mail?'':'<div class="note">登録しておくと、パスワードを忘れたときに確認コードが届きます</div>'}</td></tr>
     <tr><td>役割</td><td>${esc(me.rn)}</td></tr><tr><td>担当部門</td><td>${me.lv===3?'全部門':me.manage.map(x=>esc(SH[x]||x)).join('・')}</td></tr></tbody></table>
     <div class="row" style="margin-top:12px"><button class="btn" data-edit="${esc(me.id)}">名前・メールを変える</button></div>
     <div style="margin-top:10px">${acctBtns()}</div></section>`;
@@ -656,14 +656,14 @@ document.addEventListener('click',async e=>{
     busy('削除しています…');try{await call('deleteStaff',{sid:a.id});await load(DATA.ym);close();toast(a.n+'さんを削除しました')}catch(err){close();toast(err.message,5000)}return}
   if(ds.jmake||ds.jrenew){if(ds.jrenew&&!confirm('登録用リンクを作り直しますか？\n今のリンクとQRコードは使えなくなります。'))return;const dep=st.setDept;b.disabled=true;
     try{const c=await call('joinCode',{dept:dep,renew:!!ds.jrenew});DATA.jcodes=Object.assign({},DATA.jcodes,{[dep]:c});render();toast(ds.jrenew?'作り直しました':'作りました')}catch(err){b.disabled=false;toast(err.message,5000)}return}
-  if(ds.jcopy){const u=$('#jurl').value,t=ds.jcopy==='msg'?`${DN[st.setDept]||''}のシフト管理アプリに登録をお願いします。\n下のリンクを開いて、名前・ログインID・パスワードを決めて「登録を申請する」を押してください。\n${u}\n管理者が確認すると、ログインできるようになります。`:u;
+  if(ds.jcopy){const u=$('#jurl').value,t=ds.jcopy==='msg'?`${DN[st.setDept]||''}のWonder Groupシフト管理に登録をお願いします。\n下のリンクを開いて、名前・メールアドレス・パスワードを入れて「登録を申請する」を押してください。\n${u}\n管理者が確認すると、ログインできるようになります。`:u;
     try{await navigator.clipboard.writeText(t);toast('コピーしました')}catch(err){dlg(`<h2>コピーしてください</h2><textarea id="copyTa" class="copybox" readonly>${esc(t)}</textarea><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">閉じる</button><button class="btn pri" data-copy="1">コピー</button></div>`)}return}
   if(ds.jqr){const u=$('#jurl').value;let svg='',gif='';try{const q=qrcode(0,'M');q.addData(u);q.make();svg=q.createSvgTag({cellSize:8,margin:4,scalable:true});gif=q.createDataURL(8,4)}catch(err){return toast('QRコードを作れませんでした',5000)}
     return dlg(`<h2>${esc(DN[st.setDept]||'')} 登録用QRコード</h2><div style="background:#fff;border-radius:12px;padding:12px;max-width:300px;margin:10px auto">${svg}</div><p class="note">スマホのカメラで読み取ると登録画面が開きます。画像を保存して、LINEで送ったり印刷して貼ったりできます。</p><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">閉じる</button><a class="btn pri" href="${gif}" download="登録用QR_${esc(SH[st.setDept]||'')}.gif" style="display:inline-flex;align-items:center;text-decoration:none">画像を保存</a></div>`)}
   if(ds.jok){const j=(DATA.joins||[]).find(x=>x.id===ds.jok);if(!j)return;if(!confirm(j.n+'さんを'+(DN[j.dept]||'')+'のスタッフとして新しく追加しますか？\n先に名前を作ってある人なら「名前につなげる」を使ってください。'))return;
     busy('承認しています…');try{const r=await call('joinApprove',{jid:j.id,mode:'new'});await load(DATA.ym);close();toast(r.name+'さんを追加しました。ログインできるようになりました')}catch(err){close();toast(err.message,6000)}return}
   if(ds.jlink){const j=(DATA.joins||[]).find(x=>x.id===ds.jlink);if(!j)return;const c=(DATA.accounts||[]).filter(a=>!a.lv&&!a.out&&!a.pw).sort((x,y)=>(y.d.includes(j.dept)?1:0)-(x.d.includes(j.dept)?1:0));
-    return dlg(`<h2>${esc(j.n)}さんの申請をつなげる</h2><p class="note">先に作ってある名前を選ぶと、その人のシフトはそのままで、申請したログインIDとパスワードで入れるようになります。名前は先に作ってある方を使います。</p>${c.length?`<label class="fld">つなげる名前<select class="s" id="jl_sid">${c.map(a=>`<option value="${esc(a.id)}">${esc(a.n)}（${a.d.map(x=>esc(SH[x]||x)).join('・')}）</option>`).join('')}</select></label><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">やめる</button><button class="btn pri" data-jlinkgo="${esc(j.id)}">つなげて承認</button></div>`:`<p class="note" style="color:#B42318">つなげられる名前がありません（まだログインできない人がいません）。「新しく追加」を使ってください。</p><div class="row sp"><span></span><button class="btn" data-close-btn="1">閉じる</button></div>`}`)}
+    return dlg(`<h2>${esc(j.n)}さんの申請をつなげる</h2><p class="note">先に作ってある名前を選ぶと、その人のシフトはそのままで、申請したメールアドレスとパスワードで入れるようになります。名前は先に作ってある方を使います。</p>${c.length?`<label class="fld">つなげる名前<select class="s" id="jl_sid">${c.map(a=>`<option value="${esc(a.id)}">${esc(a.n)}（${a.d.map(x=>esc(SH[x]||x)).join('・')}）</option>`).join('')}</select></label><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">やめる</button><button class="btn pri" data-jlinkgo="${esc(j.id)}">つなげて承認</button></div>`:`<p class="note" style="color:#B42318">つなげられる名前がありません（まだログインできない人がいません）。「新しく追加」を使ってください。</p><div class="row sp"><span></span><button class="btn" data-close-btn="1">閉じる</button></div>`}`)}
   if(ds.jlinkgo){const sid=$('#jl_sid').value;busy('承認しています…');try{const r=await call('joinApprove',{jid:ds.jlinkgo,mode:'link',sid});await load(DATA.ym);close();toast(r.name+'さんにつなげました。ログインできるようになりました')}catch(err){close();toast(err.message,6000)}return}
   if(ds.jng){const j=(DATA.joins||[]).find(x=>x.id===ds.jng);if(!j||!confirm(j.n+'さんの申請を却下しますか？'))return;busy('処理しています…');try{await call('joinReject',{jid:j.id});await load(DATA.ym);close();toast('却下しました')}catch(err){close();toast(err.message,6000)}return}
   if(ds.reset){const a=(DATA.accounts||[]).find(x=>x.id===ds.reset);if(!a)return;if(!confirm(a.n+'さんのパスワードを新しく発行しますか？前のパスワードと、ログイン中の端末は使えなくなります。'))return;
@@ -752,7 +752,7 @@ function staffForm(a,kind){const dl=mDepts(),self=kind==='self',adm=kind==='admi
   dlg(`<h2>${a?esc(a.n)+'さんの登録を変更':adm?'管理者・現場担当を追加':'スタッフを追加'}</h2><form id="addForm" data-kind="${kind}" style="display:flex;flex-direction:column;gap:12px;margin-top:8px">
     <input type="hidden" id="a_id" value="${a?esc(a.id):''}">
     <label class="fld">名前<input id="a_n" required maxlength="40" placeholder="例：鈴木 淳哉" value="${a?esc(a.n):''}"></label>
-    <label class="fld">メールアドレス（任意。パスワードを忘れたときの確認コードの送り先です。スタッフは登録用リンクから本人が入れられます）<input id="a_mail" type="email" autocapitalize="none" spellcheck="false" value="${a?esc(a.mail||''):''}" placeholder="例：suzuki@example.com"></label>
+    <label class="fld">メールアドレス（＝ログインID。名前だけ先に作る人は空でよく、本人が登録用リンクから申請したときに入ります）<input id="a_mail" type="email" autocapitalize="none" spellcheck="false" value="${a?esc(a.mail||''):''}" placeholder="例：suzuki@example.com"></label>
     ${adm?`<div class="fld">役割<div class="seg" role="radiogroup" style="flex-wrap:wrap">${roles.map(rb).join('')}</div></div>
     <div class="fld" id="a_mw"${cur==='全権管理者'||cur==='スタッフ'?' hidden':''}>担当部門（ここで選んだ部門だけ見られます）${ck('a_m',a?a.m:[])}</div>`:''}
     ${self?'':`<div class="fld">${adm?'シフトに入る部門（入る人だけ）':'所属部門（シフトに入る部門）'}${ck('a_d',dSel)}</div>`}
@@ -779,8 +779,8 @@ function alDlg(a,d){const dl=mDepts(),dSel=a?(a.d==='all'?dl.map(x=>x.id):a.d):(
     <p class="note" style="margin:0">人件費の予定に入ります（未確定のシフトも含む）。「1回あたり」は同じ日に2つ入っていても1回分です。</p>
     <div class="row sp">${a?`<button class="btn" type="button" style="color:#B42318" data-delal="${esc(a.id)}">削除</button>`:'<span></span>'}<span class="row"><button class="btn" type="button" data-close-btn="1">やめる</button><button class="btn pri" type="button" data-saveal="${a?esc(a.id):''}">保存</button></span></div></form>`)}
 function pwDlg(name,r){const u=r.url||'（設定シートの「アプリのURL」）';
-  const text=`${name}さん\nシフト管理のログイン情報です。\n\n入り口：${u}\nログインID：${r.lid}\nパスワード：${r.pw}\n\nログイン後、「アカウント」→「パスワード変更」で自分のパスワードに変えてください。\nこのメッセージは他の人に見せないでください。`;
-  dlg(`<h2>${esc(name)}さんのログイン情報</h2><p class="note">この画面を閉じると、パスワードはもう表示できません（忘れたら再発行）。本人だけに伝えてください。</p><div class="secret">ログインID：${esc(r.lid)}<br>パスワード：${esc(r.pw)}</div><p class="note" style="margin:10px 0 4px">本人に送る文（個別のLINEなどで送ってください。グループには送らないでください）</p><textarea id="copyTa" class="copybox" style="min-height:150px" readonly>${esc(text)}</textarea><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">閉じる</button><button class="btn pri" data-copy="1">コピー</button></div>`)}
+  const text=`${name}さん\nWonder Groupシフト管理のログイン情報です。\n\n入り口：${u}\nログインID（メールアドレス）：${r.lid}\nパスワード：${r.pw}\n\nログイン後、「アカウント」→「パスワード変更」で自分のパスワードに変えてください。\nこのメッセージは他の人に見せないでください。`;
+  dlg(`<h2>${esc(name)}さんのログイン情報</h2><p class="note">この画面を閉じると、パスワードはもう表示できません（忘れたら再発行）。本人だけに伝えてください。</p><div class="secret">ログインID（メール）：${esc(r.lid)}<br>パスワード：${esc(r.pw)}</div><p class="note" style="margin:10px 0 4px">本人に送る文（個別のLINEなどで送ってください。グループには送らないでください）</p><textarea id="copyTa" class="copybox" style="min-height:150px" readonly>${esc(text)}</textarea><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">閉じる</button><button class="btn pri" data-copy="1">コピー</button></div>`)}
 document.addEventListener('change',e=>{const n=e.target.name;
   if(n==='a_d'){const sel=[...document.querySelectorAll('input[name="a_d"]:checked')].map(x=>x.value);document.querySelectorAll('#a_pw label[data-pdeps]').forEach(l=>l.hidden=!l.dataset.pdeps.split(',').some(x=>sel.includes(x)));return}
   if(n==='al_d'||e.target.id==='al_pon'){alPosVis();return}
@@ -799,7 +799,7 @@ document.addEventListener('submit',async e=>{
     if($('#a_out'))p.out=$('#a_out').value==='1';
     if(sid&&p.out){const a0=(DATA.accounts||[]).find(x=>x.id===sid);if(a0&&!a0.out&&!confirm(p.name+'さんを退職にしますか？ログインできなくなります。これまでのシフトは消えずに残ります'))return}
     const b=$('#addBtn'),lab=b.textContent;b.disabled=true;b.textContent='保存しています…';
-    try{if(sid){await call('editStaff',p);await load(DATA.ym);close();toast('保存しました')}else{const r=await call('addStaff',p);await load(DATA.ym);if(r.pw)pwDlg(p.name,r);else{close();toast(p.name+'さんを追加しました。シフトはもう入れられます。本人のログインは、登録用リンクから申請してもらい「名前につなげる」で承認するか、「発行」で作ってください',8000)}}}catch(err){b.disabled=false;b.textContent=lab;toast(err.message,5000)}return}
+    try{if(sid){await call('editStaff',p);await load(DATA.ym);close();toast('保存しました')}else{const r=await call('addStaff',p);await load(DATA.ym);if(r.pw)pwDlg(p.name,r);else{close();toast(p.name+'さんを追加しました。シフトはもう入れられます。本人のログインは、登録用リンクから申請してもらい「名前につなげる」で承認してください',8000)}}}catch(err){b.disabled=false;b.textContent=lab;toast(err.message,5000)}return}
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#layer').innerHTML&&!$('#layer [data-keep]'))close()});
 load('');
