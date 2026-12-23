@@ -600,11 +600,12 @@ function csv(mf){
     out.push((mf?[s.mf||'',s.n,d.replace(/-/g,'/'),p.label,p.st,p.et,Math.round(p.b*60)]:[d.replace(/-/g,'/'),WK[wd(d)],s.n,DN[p.dept],p.label,p.pos,p.st,p.et,Math.round(p.b*60),x.cf?'確定':'未確定']).map(q).join(','))})));
   return out.join('\n');
 }
-async function tomorrowText(){
-  const t=addD(DATA.today,1);let shifts=null;
+async function tomorrowText(t,quiet){
+  t=t||addD(DATA.today,1);let shifts=null;
   if(t.slice(0,7)===DATA.ym||(t>=addD(DATA.ym+'-01',-7)&&t<=addD(ds_(DATA.ym,dIn(DATA.ym)),7)))shifts=DATA.shifts;
-  else{busy('読み込んでいます…');const m=await call('month',{ym:t.slice(0,7)});shifts=m.shifts}
-  const lines=[`【明日 ${md(t)}（${WK[wd(t)]}）のシフト連絡】`];
+  else{if(!quiet)busy('読み込んでいます…');const m=await call('month',{ym:t.slice(0,7)});shifts=m.shifts}
+  const rel=t===DATA.today?'本日 ':t===addD(DATA.today,1)?'明日 ':'';
+  const lines=[`【${rel}${md(t)}（${WK[wd(t)]}）のシフト連絡】`];
   DATA.staff.forEach(s=>shifts.filter(x=>x.sid===s.id&&x.date===t&&x.cf&&P[x.pid]&&show(P[x.pid].dept)).forEach(x=>{const p=P[x.pid];lines.push(`@${s.n}さん ${p.st}〜 ${SH[p.dept]} ${p.label}`)}));
   if(lines.length===1)lines.push('確定したシフトはありません');
   lines.push('','確認したら「了解」と返信してください');
@@ -716,14 +717,17 @@ document.addEventListener('click',async e=>{
   if(a==='print'){st.printing=!st.printing;render();if(st.printing)setTimeout(()=>{try{print()}catch(e){}},300);return}
   if(a==='confirm'){const n=pending();if(!n)return toast('表示中のシフトはすべて確定済みです');return dlg(`<h2>${n}件を確定しますか？</h2><p class="note">${esc(rangeLabel())}・${st.dept==='all'?'全部門':esc(DN[st.dept])}の未確定のシフトを確定にします。まだ本人には届きません。変更が全部終わったら「本人に通知する」を押してください。</p><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">やめる</button><button class="btn pri" data-doconfirm="1">確定する</button></div>`)}
   if(ds.doconfirm){const d=days();busy('確定しています…');try{const r=await call('confirmRange',{from:d[0],to:d[d.length-1],dept:st.dept});await load(DATA.ym);close();toast(r.n+'件を確定しました。まだ本人には届いていません')}catch(err){close();toast(err.message,5000)}return}
-  if(a==='notify'){const ppl=unnPeople();if(!ppl.length)return toast('知らせていない変更はありません');return dlg(`<h2>本人に通知しますか？</h2><p class="note">次の${ppl.length}人の、確定・変更したシフトをまとめた文を作ります。押すと「通知済み」になるので、出てきた文を部門のLINEグループに貼って送ってください。</p><p style="font-size:15px">${ppl.map(id=>esc((DATA.staff.find(s=>s.id===id)||{}).n||id)).join('、')}</p><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">まだ変更する</button><button class="btn pri" data-sendnotify="1">通知する</button></div>`)}
-  if(ds.sendnotify){busy('文を作っています…');try{const r=await call('notify',{});UNN.clear();await load(DATA.ym);copyDlg('LINEに送る文',r.people+'人分です。コピーして部門のLINEグループに貼ってください。',r.text)}catch(err){close();toast(err.message,5000)}return}
+  if(a==='notify'){const ppl=unnPeople();if(!ppl.length)return toast('知らせていない変更はありません');busy('文を作っています…');try{const r=await call('notify',{preview:true});
+    return dlg(`<h2>本人に知らせる文（${r.people}人分）</h2><p class="note">送る前に文面を確認してください。直したいところはこの中で直せます。「コピーして通知済みにする」を押すと文がコピーされるので、部門のLINEグループに貼って送ってください。アプリからは自動では送りません。</p><textarea id="copyTa" class="copybox" aria-label="知らせる文" style="min-height:220px">${esc(r.text)}</textarea><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">まだ送らない</button><button class="btn pri" data-sendnotify="1">コピーして通知済みにする</button></div>`)}catch(err){close();toast(err.message,5000)}return}
+  if(ds.sendnotify){const txt=$('#copyTa').value;copyText(txt);busy('通知済みにしています…');try{await call('notify',{});UNN.clear();await load(DATA.ym);close();toast('コピーしました。LINEグループに貼って送ってください',5000)}catch(err){close();toast(err.message,5000)}return}
   if(a==='unsub'){const us=unsub();if(!us.length)return toast('全員が提出済みです');const dl=h=>Object.entries(DATA.deadlines||{}).filter(([k])=>show(k)).map(([,v])=>v['h'+h]).sort()[0];const text=halves().map(h=>{const n=us.filter(x=>x.h===h);return n.length?`【シフト希望】${(+DATA.ym.slice(5))}月${h===1?'前半':'後半'}の希望がまだの人は、${md(dl(h))}（${WK[wd(dl(h))]}）までに出してください\n`+n.map(x=>'@'+x.s.n+'さん').join(' '):''}).filter(String).join('\n\n');
     return dlg(`<h2>まだ希望を出していない人</h2><p class="note">${esc(rangeLabel())}</p><table class="t"><tbody>${us.map(x=>`<tr><td><b>${esc(x.s.n)}</b></td><td>${x.h===1?'前半':'後半'}</td><td>${x.s.d.map(y=>esc(SH[y]||y)).join('・')}</td></tr>`).join('')}</tbody></table><textarea id="copyTa" class="copybox" readonly style="min-height:110px;margin-top:10px" aria-label="催促の文">${esc(text)}</textarea><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">閉じる</button><button class="btn pri" data-copy="1">催促の文をコピー</button></div>`)}
   if(a==='recruit'){const list=[];NEEDS().forEach(n=>days().forEach(d=>gapSum(n,d).sh.forEach(x=>list.push({d,dep:n.dept,pos:n.pos,k:x.m,t:hs(x.s)+'–'+hs(x.e)+'時'}))));list.sort((x,y)=>x.d<y.d?-1:1);
     if(!list.length)return toast('不足している日はありません');
     return copyDlg('不足の日を募集する','不足が'+list.length+'件あります。コピーして部門のLINEグループに貼ってください。','【シフト募集】入れる人は返信してください\n'+list.map(x=>md(x.d)+'（'+WK[wd(x.d)]+'）'+SH[x.dep]+' '+x.pos+' '+x.t+' あと'+x.k+'名').join('\n'))}
-  if(a==='tomorrow'){try{const t=await tomorrowText();copyDlg('明日のシフト連絡（LINE用）','確定したシフトだけです。コピーして部門のLINEグループに貼ってください。',t)}catch(err){close();toast(err.message,5000)}return}
+  if(a==='tomorrow'){const d0=addD(DATA.today,1);try{const t=await tomorrowText(d0);
+    dlg(`<h2>シフト連絡（LINE用）</h2><p class="note">確定したシフトだけです。日付を変えると、その日の連絡文になります（0時を過ぎてから送るときは「今日」を選んでください）。</p><div class="row" style="margin-bottom:10px"><label class="fld" style="margin:0">日付 <input type="date" id="tmDate" class="s" value="${d0}"></label><button class="btn" data-tmday="${DATA.today}">今日</button><button class="btn" data-tmday="${d0}">明日</button></div><textarea id="copyTa" class="copybox" aria-label="シフト連絡の文" style="min-height:200px">${esc(t)}</textarea><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">閉じる</button><button class="btn pri" data-copy="1">コピー</button></div>`)}catch(err){close();toast(err.message,5000)}return}
+  if(ds.tmday){$('#tmDate').value=ds.tmday;$('#tmDate').dispatchEvent(new Event('change',{bubbles:true}));return}
   if(a==='fixed'){const d=days();return dlg(`<h2>固定シフトを入れますか？</h2><p class="note">${esc(rangeLabel())}・${st.dept==='all'?'全部門':esc(DN[st.dept])}で、固定シフトがある人の空いている日にだけ、未確定で入れます。すでに入っている日はそのままです。</p><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">やめる</button><button class="btn pri" data-dofixed="1">入れる</button></div>`)}
   if(ds.dofixed){const d=days();busy('入れています…');try{const r=await call('applyFixed',{from:d[0],to:d[d.length-1],dept:st.dept});await load(DATA.ym);close();toast(r.n+'件入れました')}catch(err){close();toast(err.message,5000)}return}
   if(a==='csv'||a==='mf'){const t=csv(a==='mf'),name=(a==='mf'?'MF用_':'シフト_')+DATA.ym+(st.range==='m'?'':st.range==='h1'?'前半':'後半')+'_'+(st.dept==='all'?'全部門':SH[st.dept])+'.csv';st.csv={t,name};
@@ -731,6 +735,7 @@ document.addEventListener('click',async e=>{
   if(ds.savecsv){b.disabled=true;b.textContent='保存しています…';try{const r=await call('saveCsv',{text:st.csv.t,name:st.csv.name});dlg(`<h2>保存しました</h2><p>${esc(r.name)}</p><p class="note">このスプレッドシートと同じフォルダに入っています。</p><div class="row sp" style="margin-top:12px"><button class="btn" data-close-btn="1">閉じる</button><a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(r.url)}" target="_blank" rel="noopener">開く</a></div>`)}catch(err){b.disabled=false;b.textContent='Googleドライブに保存';toast(err.message,5000)}return}
 });
 document.addEventListener('change',async e=>{const t=e.target;if(!DATA)return;
+  if(t.id==='tmDate'){const d=t.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return;const ta=$('#copyTa');ta.value='読み込んでいます…';try{const x=await tomorrowText(d,true);if($('#tmDate')&&$('#tmDate').value===d)$('#copyTa').value=x}catch(err){ta.value='';toast(err.message,5000)}return}
   if(t.dataset.ts){const p=curPer();const [d,k]=t.dataset.ts.split('|');st.times[p.id][d]=st.times[p.id][d]||['10:00','16:00'];st.times[p.id][d][+k]=t.value;return}
   if(t.dataset.nd){const [j,k]=t.dataset.nd.split('|');const n=st.needEdit.rows[+j];n[k]=Math.max(0,+t.value||0);if(n.max<n.min)n.max=n.min;st.needEdit.dirty=true;return render()}
   if(t.dataset.band){const [j,q,k]=t.dataset.band.split('|');const x=st.needEdit.rows[+j].bands[+q];x[k]=Math.max(0,+t.value||0);if(k==='s'&&x.e<=x.s)x.e=x.s+1;if(k==='e'&&x.e<=x.s)x.s=x.e-1;if(x.b<x.a)x.b=x.a;st.needEdit.dirty=true;return render()}
