@@ -49,6 +49,7 @@ h2{margin:0;font-size:16px}
 .login h1{display:flex;align-items:center;gap:10px}
 .acct{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .acct .btn{height:32px;padding:0 10px;font-size:12px}
+.acct .thsw{flex:0 0 auto}.acct .brk{flex-basis:100%;height:0}.acct .thsw button{height:32px;padding:0 12px;font-size:12px}
 .ckl{display:flex;flex-wrap:wrap;gap:6px}
 .ckl label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
 .ckl input{width:18px;height:18px}
@@ -289,7 +290,7 @@ document.addEventListener('submit',async e=>{
   catch(err){b.disabled=false;b.textContent='ログイン';let w=$('#loginForm .warn');if(!w){w=document.createElement('div');w.className='warn';w.style.cssText='margin:0;border-radius:10px';$('#loginForm h1').after(w)}w.textContent=err.message}
 });
 const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-const acctBtns=()=>`<div class="acct noprint"><button class="btn" data-acct="theme" aria-label="画面の明るさを切り替える">${isDark()?'☀ ライトモード':'🌙 ナイトモード'}</button><button class="btn" data-acct="pw">パスワード変更</button><button class="btn" data-acct="out">ログアウト</button></div>`;
+const acctBtns=()=>`<div class="acct noprint"><div class="seg thsw" role="group" aria-label="画面の明るさ"><button type="button" data-acct="theme" data-th="light" class="${isDark()?'':'on'}" aria-pressed="${!isDark()}">☀ ライト</button><button type="button" data-acct="theme" data-th="dark" class="${isDark()?'on':''}" aria-pressed="${isDark()}">🌙 ナイト</button></div><div class="brk"></div><button class="btn" data-acct="pw">パスワード変更</button><button class="btn" data-acct="out">ログアウト</button></div>`;
 let LOADED=0;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&DATA&&TOK&&isAdmin()&&!$('#layer').innerHTML.trim()&&Date.now()-LOADED>30000)load(DATA.ym)});
 async function load(ym){
@@ -628,7 +629,7 @@ document.addEventListener('click',async e=>{
   if(ds.bulk){const p=curPer(),sub=subOf(p);perDays(p).forEach(d=>{if(ds.bulk==='r'){if(!sub[d])sub[d]=3}else sub[d]=+ds.bulk});render();return toast(ds.bulk==='r'?'未入力の日を休みにしました':ds.bulk==='1'?'全日を「出られる」にしました。出られない日だけ変更してください':'全日を「休み」にしました。出られる日だけ変更してください')}
   if(ds.fday){st.fday=ds.fday;return render()}
   if(ds.smonth){busy('読み込んでいます…');await load(addM(DATA.ym,+ds.smonth));return close()}
-  if(ds.acct==='theme'){const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('shiftTheme',t)}catch(e){}document.querySelectorAll('[data-acct=theme]').forEach(x=>x.textContent=t==='dark'?'☀ ライトモード':'🌙 ナイトモード');return}
+  if(ds.acct==='theme'){const t=ds.th==='dark'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('shiftTheme',t)}catch(e){}document.querySelectorAll('[data-acct=theme]').forEach(x=>{const on=x.dataset.th===t;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});return}
   if(ds.acct==='out'){if(!confirm('ログアウトしますか？'))return;try{await call('logout',{})}catch(err){}setTok('');return showLogin('')}
   if(ds.acct==='pw')return dlg(`<h2>パスワードを変える</h2><form id="pwForm" style="display:flex;flex-direction:column;gap:10px;margin-top:8px"><input type="text" name="username" autocomplete="username" value="${esc(DATA.me.lid||'')}" hidden><label class="fld">今のパスワード<input type="password" id="pw0" autocomplete="current-password" required></label><label class="fld">新しいパスワード（6文字以上）<input type="password" id="pw1" autocomplete="new-password" minlength="6" required></label><label class="fld">新しいパスワード（もう一度）<input type="password" id="pw2" autocomplete="new-password" minlength="6" required></label><div class="row sp"><button class="btn" type="button" data-close-btn="1">やめる</button><button class="btn pri" type="submit" id="pwBtn">変える</button></div></form>`);
   const a=ds.act;
